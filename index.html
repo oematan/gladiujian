@@ -12,7 +12,7 @@
   <header class="bg-indigo-700 text-white shadow-md">
     <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
       <div class="cursor-pointer" onclick="location.reload()">
-        <h1 class="text-xl font-bold tracking-tight">GladiUjian.web.id</h1>
+        <h1 class="text-xl font-bold tracking-tight">gladiujian.web.id</h1>
         <p class="text-xs text-indigo-200">Platform Simulasi UTBK/SNBT &amp; TKA Berbasis CBT</p>
       </div>
       <div class="flex items-center gap-3">
@@ -37,7 +37,7 @@
 
       <div class="flex flex-wrap gap-2 mb-6" id="filter-exam-type">
         <button data-type="Semua" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-indigo-600 text-white">Semua</button>
-        <button data-type="SNBT Kelas 12" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">SNBT Kelas 12</button>
+        <button data-type="UTBK (SNBT) Kelas 12" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">UTBK (SNBT) Kelas 12</button>
         <button data-type="TKA Kelas 12" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 12</button>
         <button data-type="TKA Kelas 9" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 9</button>
         <button data-type="TKA Kelas 6" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 6</button>
@@ -79,7 +79,7 @@
           <p class="text-xs text-slate-500 mt-1">Belum punya kode? Hubungi admin via WhatsApp untuk mendapatkan voucher.</p>
         </div>
         <button type="submit" id="btn-start"
-          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition shadow-sm">
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
           Mulai Ujian Sekarang
         </button>
       </form>
@@ -226,7 +226,7 @@
     let allPackages = [];
     let currentPackage = null;
     let questions = [];
-    let answers = {}; // PG: 'A', PGK: ['A','D'], PGK_KATEGORI: ['B','S','B']
+    let answers = {}; // PG: 'A', PGK: ['A','D'], PGK_KATEGORI: ['B','S','B'], ISIAN: '4'
     let doubts = {};
     let currentIdx = 0;
     let timerInterval = null;
@@ -327,6 +327,10 @@
       const draft = loadDraft(pkg.id);
       const draftNotice = document.getElementById('draft-notice');
       const btnStart = document.getElementById('btn-start');
+      const errBox = document.getElementById('start-error');
+      btnStart.disabled = false;
+      errBox.classList.add('hidden');
+      errBox.textContent = '';
       if (draft && draft.endTime > Date.now()) {
         document.getElementById('student-name').value = draft.studentName || '';
         document.getElementById('school-name').value = draft.schoolName || '';
@@ -399,6 +403,8 @@
         viewExam.classList.remove('hidden');
         timerBox.classList.remove('hidden');
         renderQuestion();
+        btnStart.disabled = false;
+        btnStart.textContent = 'Mulai Ujian Sekarang';
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove('hidden');
@@ -434,12 +440,15 @@
 
     function isAnswered(q) {
       const val = answers[q.number];
-      if (!val) return false;
+      if (val === undefined || val === null) return false;
+      if ((q.question_type || 'PG') === 'ISIAN') {
+        return String(val).trim() !== '';
+      }
       if ((q.question_type || 'PG') === 'PGK_KATEGORI') {
         const total = getStatements(q).length;
         return Array.isArray(val) && val.filter(Boolean).length === total;
       }
-      return Array.isArray(val) ? val.length > 0 : true;
+      return Array.isArray(val) ? val.length > 0 : String(val).trim() !== '';
     }
 
     function renderQuestion() {
@@ -447,10 +456,14 @@
       const qType = q.question_type || 'PG';
       const isPGK = qType === 'PGK';
       const isKat = qType === 'PGK_KATEGORI';
+      const isIsian = qType === 'ISIAN';
 
       document.getElementById('q-number-badge').textContent = `Soal ${q.number} dari ${questions.length}`;
       const typeBadge = document.getElementById('q-type-badge');
-      if (isKat) {
+      if (isIsian) {
+        typeBadge.textContent = 'Isian Singkat';
+        typeBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+      } else if (isKat) {
         typeBadge.textContent = 'PGK Kategori (Benar / Salah)';
         typeBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-700';
       } else if (isPGK) {
@@ -474,7 +487,23 @@
       const optContainer = document.getElementById('q-options');
       optContainer.innerHTML = '';
 
-      if (isKat) {
+      if (isIsian) {
+        const wrap = document.createElement('div');
+        wrap.className = 'max-w-xs';
+        wrap.innerHTML = `
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">Ketik jawaban akhir (angka saja tanpa satuan):</label>
+          <input type="text" id="isian-input" placeholder="Contoh: 12"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-base font-semibold">
+        `;
+        const inp = wrap.querySelector('#isian-input');
+        inp.value = answers[q.number] || '';
+        inp.oninput = () => {
+          answers[q.number] = inp.value;
+          saveDraft();
+          renderNavGrid();
+        };
+        optContainer.appendChild(wrap);
+      } else if (isKat) {
         const stmts = getStatements(q);
         const curArr = Array.isArray(answers[q.number]) ? answers[q.number] : [];
         const table = document.createElement('div');
@@ -594,11 +623,18 @@
     };
 
     function formatAnswer(q, val) {
-      if (!val || (Array.isArray(val) && !val.filter(Boolean).length)) return 'Kosong';
-      return Array.isArray(val) ? val.map(v => v || '-').join(',') : val;
+      if (val === undefined || val === null) return 'Kosong';
+      if (Array.isArray(val)) {
+        return val.filter(Boolean).length ? val.map(v => v || '-').join(',') : 'Kosong';
+      }
+      const str = String(val).trim();
+      return str === '' ? 'Kosong' : str;
     }
 
     function normalizeKey(q, str) {
+      if ((q.question_type || 'PG') === 'ISIAN') {
+        return (str || '').toString().trim().toUpperCase().replace(/\s+/g, '');
+      }
       const arr = (str || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
       return (q.question_type || 'PG') === 'PGK_KATEGORI' ? arr.join(',') : arr.sort().join(',');
     }
