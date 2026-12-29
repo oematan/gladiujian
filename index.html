@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tryout SNBT - Penalaran Matematika</title>
+  <title>GladiUjian - Simulasi UTBK & TKA Digital</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -11,24 +11,49 @@
 
   <!-- Header -->
   <header class="bg-indigo-700 text-white shadow-md">
-    <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight">Tryout SNBT Digital</h1>
-        <p class="text-xs text-indigo-200">Simulasi UTBK - Penalaran Matematika</p>
+    <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="cursor-pointer" onclick="location.reload()">
+        <h1 class="text-xl font-bold tracking-tight">GladiUjian.web.id</h1>
+        <p class="text-xs text-indigo-200">Platform Simulasi UTBK/SNBT &amp; TKA Berbasis CBT</p>
       </div>
       <div id="timer-box" class="hidden bg-indigo-900 px-3 py-1.5 rounded-lg font-mono text-lg font-bold tracking-wider">
-        15:00
+        00:00
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 py-8">
+  <main class="max-w-5xl mx-auto px-4 py-8">
 
-    <!-- 1. LAYAR AWAL (INPUT IDENTITAS) -->
-    <section id="view-start" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-xl mx-auto">
-      <h2 class="text-2xl font-bold text-slate-900 mb-2">Tryout Mini SNBT #1</h2>
-      <p class="text-slate-600 mb-6 text-sm">Subtes: <span class="font-semibold text-indigo-600">Penalaran Matematika</span> &bull; 5 Soal HOTS &bull; Waktu 15 Menit</p>
-      
+    <!-- 1. LAYAR KATALOG PAKET -->
+    <section id="view-catalog">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-900">Pilih Paket Tryout</h2>
+        <p class="text-slate-600 text-sm">Filter berdasarkan jenjang ujian dan kelompok mata pelajaran.</p>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="flex flex-wrap gap-2 mb-6" id="filter-exam-type">
+        <button data-type="Semua" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-indigo-600 text-white">Semua</button>
+        <button data-type="SNBT Kelas 12" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">SNBT Kelas 12</button>
+        <button data-type="TKA Kelas 12" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 12</button>
+        <button data-type="TKA Kelas 9" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 9</button>
+        <button data-type="TKA Kelas 6" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">TKA Kelas 6</button>
+      </div>
+
+      <div id="catalog-loading" class="text-center py-12 text-slate-500 text-sm">Memuat katalog paket tryout...</div>
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 2. LAYAR INPUT IDENTITAS -->
+    <section id="view-start" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-xl mx-auto">
+      <button id="btn-back-catalog" class="text-xs font-semibold text-indigo-600 hover:underline mb-4 inline-block">&larr; Kembali ke Katalog</button>
+      <div class="flex items-center gap-2 mb-2">
+        <span id="start-badge-type" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700"></span>
+        <span id="start-badge-group" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+      </div>
+      <h2 id="start-title" class="text-2xl font-bold text-slate-900 mb-1"></h2>
+      <p id="start-meta" class="text-slate-600 mb-6 text-sm"></p>
+
       <form id="start-form" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
@@ -48,12 +73,14 @@
       <p id="start-error" class="text-red-600 text-sm mt-3 hidden"></p>
     </section>
 
-    <!-- 2. LAYAR UJIAN CBT -->
+    <!-- 3. LAYAR UJIAN CBT -->
     <section id="view-exam" class="hidden grid grid-cols-1 md:grid-cols-4 gap-6">
-      <!-- Area Soal -->
       <div class="md:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-          <span class="text-sm font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full" id="q-number-badge">Soal 1</span>
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full" id="q-number-badge">Soal 1</span>
+            <span id="q-type-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">PG</span>
+          </div>
           <label class="flex items-center gap-2 text-sm text-amber-600 font-medium cursor-pointer select-none">
             <input type="checkbox" id="flag-doubt" class="w-4 h-4 accent-amber-500">
             Ragu-ragu
@@ -64,7 +91,7 @@
         <div id="q-options" class="space-y-3"></div>
 
         <div class="flex justify-between items-center mt-8 pt-4 border-t border-slate-100">
-          <button id="btn-prev" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm">
+          <button id="btn-prev" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm disabled:opacity-40">
             &larr; Sebelumnya
           </button>
           <button id="btn-next" class="px-5 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-medium text-sm">
@@ -76,7 +103,6 @@
         </div>
       </div>
 
-      <!-- Navigasi Nomor -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 h-fit">
         <h3 class="text-sm font-bold text-slate-800 mb-3">Navigasi Soal</h3>
         <div id="nav-grid" class="grid grid-cols-5 gap-2 mb-4"></div>
@@ -88,20 +114,19 @@
       </div>
     </section>
 
-    <!-- 3. LAYAR HASIL, PEMBAHASAN & LEADERBOARD -->
+    <!-- 4. LAYAR HASIL, LEADERBOARD & PEMBAHASAN -->
     <section id="view-result" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 text-center">
-        <p class="text-sm font-medium text-slate-500 mb-1">Hasil Ujian Anda</p>
+        <p class="text-sm font-medium text-slate-500 mb-1" id="res-pkg-title"></p>
         <h2 id="res-score" class="text-5xl font-extrabold text-indigo-700 mb-2">0</h2>
         <p id="res-summary" class="text-slate-600 text-sm mb-6"></p>
         <button onclick="location.reload()" class="px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700">
-          Kembali ke Halaman Awal
+          Kembali ke Katalog Paket
         </button>
       </div>
 
-      <!-- Leaderboard -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <h3 class="text-lg font-bold text-slate-900 mb-4">Peringkat Teratas (Leaderboard)</h3>
+        <h3 class="text-lg font-bold text-slate-900 mb-4">Peringkat Paket Ini (Leaderboard)</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b">
@@ -118,7 +143,6 @@
         </div>
       </div>
 
-      <!-- Pembahasan -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <h3 class="text-lg font-bold text-slate-900 mb-4">Kunci Jawaban &amp; Pembahasan</h3>
         <div id="explanations-list" class="space-y-4"></div>
@@ -136,10 +160,11 @@
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    let allPackages = [];
     let currentPackage = null;
     let questions = [];
-    let answers = {};      // { nomor_soal: 'A' }
-    let doubts = {};       // { nomor_soal: true }
+    let answers = {}; // PG: 'A', PGK: ['A','D']
+    let doubts = {};
     let currentIdx = 0;
     let timerInterval = null;
     let totalSeconds = 900;
@@ -147,11 +172,88 @@
     let studentName = '';
     let schoolName = '';
 
-    // Elemen DOM
+    const viewCatalog = document.getElementById('view-catalog');
     const viewStart = document.getElementById('view-start');
     const viewExam = document.getElementById('view-exam');
     const viewResult = document.getElementById('view-result');
     const timerBox = document.getElementById('timer-box');
+
+    // Load Katalog saat halaman dibuka
+    async function loadCatalog() {
+      const loading = document.getElementById('catalog-loading');
+      const { data, error } = await db
+        .from('packages')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        loading.textContent = 'Gagal memuat katalog: ' + error.message;
+        return;
+      }
+      allPackages = data || [];
+      loading.classList.add('hidden');
+      renderCatalog('Semua');
+    }
+
+    function renderCatalog(filterType) {
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = '';
+      const filtered = filterType === 'Semua'
+        ? allPackages
+        : allPackages.filter(p => (p.exam_type || 'SNBT Kelas 12') === filterType);
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 bg-white rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">Belum ada paket tryout untuk kategori <strong>${filterType}</strong>.</div>`;
+        return;
+      }
+
+      filtered.forEach(pkg => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between';
+        card.innerHTML = `
+          <div>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${pkg.exam_type || 'SNBT Kelas 12'}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${pkg.subject_group || 'Wajib'}</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-lg leading-snug mb-1">${pkg.title}</h3>
+            <p class="text-sm text-slate-600 mb-4">${pkg.subtest} &bull; ${pkg.duration_minutes} menit</p>
+          </div>
+          <button class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Pilih Paket
+          </button>
+        `;
+        card.querySelector('button').onclick = () => openStartView(pkg);
+        grid.appendChild(card);
+      });
+    }
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100';
+        });
+        btn.className = 'filter-btn px-4 py-2 rounded-full text-sm font-semibold bg-indigo-600 text-white';
+        renderCatalog(btn.dataset.type);
+      };
+    });
+
+    function openStartView(pkg) {
+      currentPackage = pkg;
+      document.getElementById('start-badge-type').textContent = pkg.exam_type || 'SNBT Kelas 12';
+      document.getElementById('start-badge-group').textContent = pkg.subject_group || 'Wajib';
+      document.getElementById('start-title').textContent = pkg.title;
+      document.getElementById('start-meta').textContent = `Mapel/Subtes: ${pkg.subtest} • Durasi: ${pkg.duration_minutes} Menit`;
+      viewCatalog.classList.add('hidden');
+      viewStart.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-back-catalog').onclick = () => {
+      viewStart.classList.add('hidden');
+      viewCatalog.classList.remove('hidden');
+    };
 
     // Mulai Ujian
     document.getElementById('start-form').addEventListener('submit', async (e) => {
@@ -166,17 +268,6 @@
       errBox.classList.add('hidden');
 
       try {
-        // Ambil paket pertama yang aktif
-        const { data: pkgs, error: pkgErr } = await db
-          .from('packages')
-          .select('*')
-          .eq('is_active', true)
-          .limit(1);
-
-        if (pkgErr || !pkgs.length) throw new Error('Paket tryout tidak ditemukan. Pastikan SQL sudah dijalankan.');
-        currentPackage = pkgs[0];
-
-        // Ambil soal untuk paket tersebut
         const { data: qs, error: qErr } = await db
           .from('questions')
           .select('*')
@@ -185,8 +276,10 @@
 
         if (qErr || !qs.length) throw new Error('Soal belum tersedia di dalam paket ini.');
         questions = qs;
+        answers = {};
+        doubts = {};
+        currentIdx = 0;
 
-        // Setup timer
         totalSeconds = (currentPackage.duration_minutes || 15) * 60;
         remainingSeconds = totalSeconds;
         startTimer();
@@ -221,9 +314,23 @@
       timerBox.textContent = `${m}:${s}`;
     }
 
+    function isAnswered(q) {
+      const val = answers[q.number];
+      if (!val) return false;
+      return Array.isArray(val) ? val.length > 0 : true;
+    }
+
     function renderQuestion() {
       const q = questions[currentIdx];
+      const isPGK = (q.question_type || 'PG') === 'PGK';
+
       document.getElementById('q-number-badge').textContent = `Soal ${q.number} dari ${questions.length}`;
+      const typeBadge = document.getElementById('q-type-badge');
+      typeBadge.textContent = isPGK ? 'PG Kompleks (Pilih lebih dari 1)' : 'Pilihan Ganda';
+      typeBadge.className = isPGK
+        ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700'
+        : 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700';
+
       document.getElementById('q-text').textContent = q.question_text;
 
       const doubtCheckbox = document.getElementById('flag-doubt');
@@ -236,9 +343,16 @@
       const optContainer = document.getElementById('q-options');
       optContainer.innerHTML = '';
       const opts = ['A', 'B', 'C', 'D', 'E'];
+
       opts.forEach(letter => {
         const text = q[`option_${letter.toLowerCase()}`];
-        const isSelected = answers[q.number] === letter;
+        if (!text) return;
+
+        const currentVal = answers[q.number];
+        const isSelected = isPGK
+          ? Array.isArray(currentVal) && currentVal.includes(letter)
+          : currentVal === letter;
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
@@ -247,13 +361,22 @@
             : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
         }`;
         btn.innerHTML = `
-          <span class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${
+          <span class="w-7 h-7 shrink-0 ${isPGK ? 'rounded-md' : 'rounded-full'} flex items-center justify-center text-sm font-bold ${
             isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
           }">${letter}</span>
           <span class="text-sm md:text-base pt-0.5">${text}</span>
         `;
         btn.onclick = () => {
-          answers[q.number] = letter;
+          if (isPGK) {
+            const arr = Array.isArray(answers[q.number]) ? [...answers[q.number]] : [];
+            const idx = arr.indexOf(letter);
+            if (idx > -1) arr.splice(idx, 1);
+            else arr.push(letter);
+            arr.sort();
+            answers[q.number] = arr;
+          } else {
+            answers[q.number] = letter;
+          }
           renderQuestion();
         };
         optContainer.appendChild(btn);
@@ -274,18 +397,12 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         let colorClass = 'bg-slate-100 text-slate-700 hover:bg-slate-200';
-        if (doubts[q.number]) {
-          colorClass = 'bg-amber-400 text-white';
-        } else if (answers[q.number]) {
-          colorClass = 'bg-emerald-500 text-white';
-        }
+        if (doubts[q.number]) colorClass = 'bg-amber-400 text-white';
+        else if (isAnswered(q)) colorClass = 'bg-emerald-500 text-white';
         const activeRing = idx === currentIdx ? 'ring-2 ring-offset-1 ring-indigo-600' : '';
         btn.className = `aspect-square rounded-lg text-sm font-bold transition ${colorClass} ${activeRing}`;
         btn.textContent = q.number;
-        btn.onclick = () => {
-          currentIdx = idx;
-          renderQuestion();
-        };
+        btn.onclick = () => { currentIdx = idx; renderQuestion(); };
         grid.appendChild(btn);
       });
     }
@@ -300,6 +417,15 @@
       if (confirm('Yakin ingin menyelesaikan ujian dan melihat hasil?')) submitExam();
     };
 
+    function formatAnswer(val) {
+      if (!val || (Array.isArray(val) && !val.length)) return 'Kosong';
+      return Array.isArray(val) ? val.join(',') : val;
+    }
+
+    function normalizeKey(str) {
+      return (str || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean).sort().join(',');
+    }
+
     async function submitExam() {
       clearInterval(timerInterval);
       const timeSpent = totalSeconds - remainingSeconds;
@@ -307,13 +433,15 @@
       let correct = 0;
       let wrong = 0;
       questions.forEach(q => {
-        if (answers[q.number] === q.correct_option) correct++;
-        else if (answers[q.number]) wrong++;
+        const userAns = formatAnswer(answers[q.number]);
+        const key = normalizeKey(q.correct_option);
+        if (userAns === 'Kosong') return;
+        if (normalizeKey(userAns) === key) correct++;
+        else wrong++;
       });
 
       const score = Math.round((correct / questions.length) * 1000);
 
-      // Simpan skor ke Supabase
       await db.from('attempts').insert({
         package_id: currentPackage.id,
         student_name: studentName,
@@ -324,16 +452,15 @@
         time_spent_seconds: timeSpent
       });
 
-      // Tampilkan hasil
       viewExam.classList.add('hidden');
       timerBox.classList.add('hidden');
       viewResult.classList.remove('hidden');
 
+      document.getElementById('res-pkg-title').textContent = `${currentPackage.title} (${currentPackage.subtest})`;
       document.getElementById('res-score').textContent = score;
       document.getElementById('res-summary').textContent =
         `Benar: ${correct} | Salah: ${wrong} | Kosong: ${questions.length - correct - wrong} | Waktu: ${Math.floor(timeSpent / 60)}m ${timeSpent % 60}d`;
 
-      // Muat Leaderboard
       const { data: leaders } = await db
         .from('attempts')
         .select('*')
@@ -356,19 +483,19 @@
         lbBody.appendChild(tr);
       });
 
-      // Render Pembahasan
       const expList = document.getElementById('explanations-list');
       expList.innerHTML = '';
       questions.forEach(q => {
-        const userAns = answers[q.number] || 'Kosong';
-        const isCorrect = userAns === q.correct_option;
+        const userAns = formatAnswer(answers[q.number]);
+        const key = normalizeKey(q.correct_option);
+        const isCorrect = userAns !== 'Kosong' && normalizeKey(userAns) === key;
         const card = document.createElement('div');
         card.className = `p-4 rounded-xl border ${isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40'}`;
         card.innerHTML = `
-          <div class="flex justify-between items-center mb-2">
-            <span class="font-bold text-sm">Soal ${q.number}</span>
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <span class="font-bold text-sm">Soal ${q.number} <span class="text-xs font-normal text-slate-500">(${q.question_type || 'PG'})</span></span>
             <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
-              Jawabanmu: ${userAns} &bull; Kunci: ${q.correct_option}
+              Jawabanmu: ${userAns} &bull; Kunci: ${key}
             </span>
           </div>
           <p class="text-sm text-slate-800 mb-2">${q.question_text}</p>
@@ -377,6 +504,8 @@
         expList.appendChild(card);
       });
     }
+
+    loadCatalog();
   </script>
 </body>
 </html>
