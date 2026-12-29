@@ -159,6 +159,16 @@
     const SUPABASE_URL = 'https://voqidccjebxrncgzxvlx.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_1zvnawWmUBFhjex-lyDmmA_-7jK2jq2';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+	
+	function getDeviceId() {
+      let id = localStorage.getItem('gladiujian_device_id');
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        localStorage.setItem('gladiujian_device_id', id);
+      }
+      return id;
+    }
+    const DEVICE_ID = getDeviceId();
 
     let allPackages = [];
     let currentPackage = null;
@@ -279,10 +289,15 @@
       try {
 		if (currentPackage.access_code && currentPackage.access_code.trim() !== '') {
           const inputCode = document.getElementById('access-code-input').value.trim().toUpperCase();
-          const realCode = currentPackage.access_code.trim().toUpperCase();
-          if (inputCode !== realCode) {
-            throw new Error('Kode voucher tidak sesuai. Silakan periksa kembali atau hubungi admin.');
-          }
+          const { data: vRes, error: vErr } = await db.rpc('claim_voucher', {
+            p_code: inputCode,
+            p_package_id: currentPackage.id,
+            p_device_id: DEVICE_ID,
+            p_student_name: studentName,
+            p_school_name: schoolName
+          });
+          if (vErr) throw new Error('Gagal memverifikasi voucher: ' + vErr.message);
+          if (!vRes || !vRes.ok) throw new Error(vRes?.message || 'Kode voucher tidak valid.');
         }
         const { data: qs, error: qErr } = await db
           .from('questions')
@@ -527,7 +542,8 @@
         score: score,
         correct_count: correct,
         wrong_count: wrong,
-        time_spent_seconds: timeSpent
+        time_spent_seconds: timeSpent,
+		device_id: DEVICE_ID
       });
 
       viewExam.classList.add('hidden');
