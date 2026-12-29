@@ -9,22 +9,22 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
 
-	<header class="bg-indigo-700 text-white shadow-md">
-		<div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
-		  <div class="cursor-pointer" onclick="location.reload()">
-			<h1 class="text-xl font-bold tracking-tight">gladiujian.web.id</h1>
-			<p class="text-xs text-indigo-200">Platform Simulasi UTBK/SNBT &amp; TKA Berbasis CBT</p>
-		  </div>
-		  <div class="flex items-center gap-3">
-			<button id="btn-open-history" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-			  Riwayat Saya
-			</button>
-			<div id="timer-box" class="hidden bg-indigo-900 px-3 py-1.5 rounded-lg font-mono text-lg font-bold tracking-wider">
-			  00:00
-			</div>
-		  </div>
-		</div>
-	  </header>
+  <header class="bg-indigo-700 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="cursor-pointer" onclick="location.reload()">
+        <h1 class="text-xl font-bold tracking-tight">gladiujian.web.id</h1>
+        <p class="text-xs text-indigo-200">Platform Simulasi UTBK/SNBT &amp; TKA Berbasis CBT</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btn-open-history" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          Riwayat Saya
+        </button>
+        <div id="timer-box" class="hidden bg-indigo-900 px-3 py-1.5 rounded-lg font-mono text-lg font-bold tracking-wider">
+          00:00
+        </div>
+      </div>
+    </div>
+  </header>
 
   <main class="max-w-5xl mx-auto px-4 py-8">
 
@@ -57,6 +57,10 @@
       <h2 id="start-title" class="text-2xl font-bold text-slate-900 mb-1"></h2>
       <p id="start-meta" class="text-slate-600 mb-6 text-sm"></p>
 
+      <div id="draft-notice" class="hidden mb-4 p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs">
+        <strong>Progres tersimpan ditemukan!</strong> Klik tombol di bawah untuk melanjutkan ujian dari posisi terakhir Anda.
+      </div>
+
       <form id="start-form" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
@@ -68,12 +72,12 @@
           <input type="text" id="school-name" required placeholder="Contoh: MA Ibnu Taimiyah Bogor"
             class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
         </div>
-		<div id="access-code-wrap" class="hidden">
-		  <label class="block text-sm font-medium text-slate-700 mb-1">Kode Voucher / Akses</label>
-		  <input type="text" id="access-code-input" placeholder="Masukkan kode voucher paket ini"
-			class="w-full px-4 py-2.5 rounded-lg border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase">
-		  <p class="text-xs text-slate-500 mt-1">Belum punya kode? Hubungi admin via WhatsApp untuk mendapatkan voucher.</p>
-		</div>
+        <div id="access-code-wrap" class="hidden">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Kode Voucher / Akses</label>
+          <input type="text" id="access-code-input" placeholder="Masukkan kode voucher paket ini"
+            class="w-full px-4 py-2.5 rounded-lg border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase">
+          <p class="text-xs text-slate-500 mt-1">Belum punya kode? Hubungi admin via WhatsApp untuk mendapatkan voucher.</p>
+        </div>
         <button type="submit" id="btn-start"
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition shadow-sm">
           Mulai Ujian Sekarang
@@ -157,8 +161,8 @@
         <div id="explanations-list" class="space-y-4"></div>
       </div>
     </section>
-	
-	<!-- 5. RIWAYAT TRYOUT SAYA -->
+
+    <!-- 5. RIWAYAT TRYOUT SAYA -->
     <section id="view-history" class="hidden space-y-5">
       <div class="flex justify-between items-center">
         <div>
@@ -178,8 +182,8 @@
     const SUPABASE_URL = 'https://voqidccjebxrncgzxvlx.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_1zvnawWmUBFhjex-lyDmmA_-7jK2jq2';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-	
-	function getDeviceId() {
+
+    function getDeviceId() {
       let id = localStorage.getItem('gladiujian_device_id');
       if (!id) {
         id = (crypto.randomUUID ? crypto.randomUUID() : 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -188,6 +192,36 @@
       return id;
     }
     const DEVICE_ID = getDeviceId();
+
+    function getDraftKey(pkgId) {
+      return `gladiujian_draft_${pkgId}`;
+    }
+
+    function saveDraft() {
+      if (!currentPackage) return;
+      const draft = {
+        studentName,
+        schoolName,
+        answers,
+        doubts,
+        currentIdx,
+        endTime: Date.now() + (remainingSeconds * 1000)
+      };
+      localStorage.setItem(getDraftKey(currentPackage.id), JSON.stringify(draft));
+    }
+
+    function loadDraft(pkgId) {
+      try {
+        const raw = localStorage.getItem(getDraftKey(pkgId));
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearDraft(pkgId) {
+      localStorage.removeItem(getDraftKey(pkgId));
+    }
 
     let allPackages = [];
     let currentPackage = null;
@@ -205,6 +239,7 @@
     const viewStart = document.getElementById('view-start');
     const viewExam = document.getElementById('view-exam');
     const viewResult = document.getElementById('view-result');
+    const viewHistory = document.getElementById('view-history');
     const timerBox = document.getElementById('timer-box');
 
     async function loadCatalog() {
@@ -224,7 +259,7 @@
       renderCatalog('Semua');
     }
 
-	function renderCatalog(filterType) {
+    function renderCatalog(filterType) {
       const grid = document.getElementById('catalog-grid');
       grid.innerHTML = '';
       const filtered = filterType === 'Semua'
@@ -281,12 +316,26 @@
       document.getElementById('start-meta').textContent = `Mapel/Subtes: ${pkg.subtest} • Durasi: ${pkg.duration_minutes} Menit`;
       viewCatalog.classList.add('hidden');
       viewStart.classList.remove('hidden');
-	  const codeWrap = document.getElementById('access-code-wrap');
+
+      const codeWrap = document.getElementById('access-code-wrap');
       const codeInput = document.getElementById('access-code-input');
       const needsCode = !!(pkg.access_code && pkg.access_code.trim() !== '');
       codeWrap.classList.toggle('hidden', !needsCode);
       codeInput.required = needsCode;
       codeInput.value = '';
+
+      const draft = loadDraft(pkg.id);
+      const draftNotice = document.getElementById('draft-notice');
+      const btnStart = document.getElementById('btn-start');
+      if (draft && draft.endTime > Date.now()) {
+        document.getElementById('student-name').value = draft.studentName || '';
+        document.getElementById('school-name').value = draft.schoolName || '';
+        draftNotice.classList.remove('hidden');
+        btnStart.textContent = 'Lanjutkan Ujian';
+      } else {
+        draftNotice.classList.add('hidden');
+        btnStart.textContent = 'Mulai Ujian Sekarang';
+      }
     }
 
     document.getElementById('btn-back-catalog').onclick = () => {
@@ -306,7 +355,7 @@
       errBox.classList.add('hidden');
 
       try {
-		if (currentPackage.access_code && currentPackage.access_code.trim() !== '') {
+        if (currentPackage.access_code && currentPackage.access_code.trim() !== '') {
           const inputCode = document.getElementById('access-code-input').value.trim().toUpperCase();
           const { data: vRes, error: vErr } = await db.rpc('claim_voucher', {
             p_code: inputCode,
@@ -318,6 +367,7 @@
           if (vErr) throw new Error('Gagal memverifikasi voucher: ' + vErr.message);
           if (!vRes || !vRes.ok) throw new Error(vRes?.message || 'Kode voucher tidak valid.');
         }
+
         const { data: qs, error: qErr } = await db
           .from('questions')
           .select('*')
@@ -326,12 +376,23 @@
 
         if (qErr || !qs.length) throw new Error('Soal belum tersedia di dalam paket ini.');
         questions = qs;
-        answers = {};
-        doubts = {};
-        currentIdx = 0;
 
+        const draft = loadDraft(currentPackage.id);
         totalSeconds = (currentPackage.duration_minutes || 15) * 60;
-        remainingSeconds = totalSeconds;
+
+        if (draft && draft.endTime > Date.now()) {
+          answers = draft.answers || {};
+          doubts = draft.doubts || {};
+          currentIdx = draft.currentIdx || 0;
+          remainingSeconds = Math.max(1, Math.floor((draft.endTime - Date.now()) / 1000));
+        } else {
+          answers = {};
+          doubts = {};
+          currentIdx = 0;
+          remainingSeconds = totalSeconds;
+          saveDraft();
+        }
+
         startTimer();
 
         viewStart.classList.add('hidden');
@@ -347,6 +408,7 @@
     });
 
     function startTimer() {
+      clearInterval(timerInterval);
       updateTimerDisplay();
       timerInterval = setInterval(() => {
         remainingSeconds--;
@@ -405,6 +467,7 @@
       doubtCheckbox.checked = !!doubts[q.number];
       doubtCheckbox.onchange = () => {
         doubts[q.number] = doubtCheckbox.checked;
+        saveDraft();
         renderNavGrid();
       };
 
@@ -446,6 +509,7 @@
               const nextArr = Array.isArray(answers[q.number]) ? [...answers[q.number]] : new Array(stmts.length).fill('');
               nextArr[i] = inp.value;
               answers[q.number] = nextArr;
+              saveDraft();
               renderNavGrid();
             };
           });
@@ -487,6 +551,7 @@
             } else {
               answers[q.number] = letter;
             }
+            saveDraft();
             renderQuestion();
           };
           optContainer.appendChild(btn);
@@ -513,16 +578,16 @@
         const activeRing = idx === currentIdx ? 'ring-2 ring-offset-1 ring-indigo-600' : '';
         btn.className = `aspect-square rounded-lg text-sm font-bold transition ${colorClass} ${activeRing}`;
         btn.textContent = q.number;
-        btn.onclick = () => { currentIdx = idx; renderQuestion(); };
+        btn.onclick = () => { currentIdx = idx; saveDraft(); renderQuestion(); };
         grid.appendChild(btn);
       });
     }
 
     document.getElementById('btn-prev').onclick = () => {
-      if (currentIdx > 0) { currentIdx--; renderQuestion(); }
+      if (currentIdx > 0) { currentIdx--; saveDraft(); renderQuestion(); }
     };
     document.getElementById('btn-next').onclick = () => {
-      if (currentIdx < questions.length - 1) { currentIdx++; renderQuestion(); }
+      if (currentIdx < questions.length - 1) { currentIdx++; saveDraft(); renderQuestion(); }
     };
     document.getElementById('btn-finish').onclick = () => {
       if (confirm('Yakin ingin menyelesaikan ujian dan melihat hasil?')) submitExam();
@@ -540,7 +605,7 @@
 
     async function submitExam() {
       clearInterval(timerInterval);
-      const timeSpent = totalSeconds - remainingSeconds;
+      const timeSpent = Math.max(0, totalSeconds - remainingSeconds);
 
       let correct = 0;
       let wrong = 0;
@@ -562,9 +627,11 @@
         correct_count: correct,
         wrong_count: wrong,
         time_spent_seconds: timeSpent,
-		device_id: DEVICE_ID,
-		answers_json: answers
+        device_id: DEVICE_ID,
+        answers_json: answers
       });
+
+      clearDraft(currentPackage.id);
 
       viewExam.classList.add('hidden');
       timerBox.classList.add('hidden');
@@ -618,8 +685,6 @@
         expList.appendChild(card);
       });
     }
-	
-	const viewHistory = document.getElementById('view-history');
 
     document.getElementById('btn-open-history').onclick = async () => {
       viewCatalog.classList.add('hidden');
